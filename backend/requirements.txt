@@ -1,0 +1,24 @@
+# TerraLens AgGIS - Member 2 Backend Dependencies
+# Satellite Pipeline & Earth Observation Data Core
+
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+pydantic>=2.6.0
+pydantic-settings>=2.2.0
+
+# Multispectral & Geospatial Processing
+numpy>=1.26.0
+rasterio>=1.3.9
+shapely>=2.0.3
+pyproj>=3.6.1
+
+# Earth Observation & Satellite STAC APIs
+pystac-client>=0.7.6
+requests>=2.31.0
+
+# Color Mapping & Raster Tile Generation
+matplotlib>=3.8.3
+pillow>=10.2.0commi
+
+# Environment & Utilities
+python-dotenv>=1.0.1
