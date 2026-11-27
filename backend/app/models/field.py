@@ -53,24 +53,33 @@ class ManagementZone(BaseModel):
 
 
 class ScoutingPin(BaseModel):
-    """Anomaly pinpoint for Member 1's HUD and Member 4's LLM Agronomist."""
+    """Anomaly pinpoint for Member 1's HUD and Member 4's Agronomist."""
     pin_number: int
     pin_type: str
     severity: str
     coordinates: List[float] = Field(..., description="[longitude, latitude]")
     title: str
     description: str
-    estimated_loss_usd: float
-    loss_percentage: float
+    estimated_loss_usd: Optional[float] = Field(
+        default=None,
+        description="Nullable estimated financial loss in USD (null when crop yield/price inputs are unavailable)"
+    )
+    loss_percentage: Optional[float] = Field(
+        default=None,
+        description="Nullable estimated yield loss percentage (null when baseline inputs are unavailable)"
+    )
 
 
 class AIDiagnosticSummary(BaseModel):
-    """Structured AI Agronomist interpretation from Member 4."""
+    """Structured Agronomist interpretation from Member 4."""
     root_cause: str
     urgency_level: str
     action_steps: List[str]
     equipment_override_command: str
-    projected_loss_usd: float
+    projected_loss_usd: Optional[float] = Field(
+        default=None,
+        description="Nullable projected financial loss in USD (null when crop yield/price inputs are unavailable)"
+    )
 
 
 class FieldAnalysisResponse(BaseModel):

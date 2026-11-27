@@ -50,7 +50,7 @@ export function ParcelMetricsCard({
           </span>
         </div>
         <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
-          Salinas Valley, CA
+          Bhopal, MP
         </span>
       </div>
 

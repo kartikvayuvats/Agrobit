@@ -7,14 +7,14 @@ import {
   useRef,
   useState,
 } from "react";
-import mapboxgl from "mapbox-gl";
+import * as maplibregl from "maplibre-gl";
 import MapboxDraw from "@mapbox/mapbox-gl-draw";
-import { AlertTriangle, KeyRound } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import {
+  BHOPAL_MP_CENTER,
+  FREE_SATELLITE_STYLE,
+  FREE_STREETS_STYLE,
   INITIAL_MAP_ZOOM,
-  MAPBOX_STREETS_STYLE_URL,
-  MAPBOX_STYLE_URL,
-  SALINAS_VALLEY_CENTER,
 } from "@/lib/geo/constants";
 import {
   enableSatelliteFallback,
@@ -141,7 +141,7 @@ export const FieldMap = forwardRef<FieldMapHandle, FieldMapProps>(
     ref
   ) {
     const containerRef = useRef<HTMLDivElement | null>(null);
-    const mapRef = useRef<mapboxgl.Map | null>(null);
+    const mapRef = useRef<maplibregl.Map | null>(null);
     const drawRef = useRef<MapboxDraw | null>(null);
     const mapLoadedRef = useRef(false);
 
@@ -162,7 +162,6 @@ export const FieldMap = forwardRef<FieldMapHandle, FieldMapProps>(
       tramlinesGeoJson,
     };
 
-    const accessToken = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim() ?? "";
     const [mapError, setMapError] = useState<string | null>(null);
     const fallbackEnabledRef = useRef(false);
     const prev3dRef = useRef(layerVisibility.is3dEarth);
@@ -212,33 +211,29 @@ export const FieldMap = forwardRef<FieldMapHandle, FieldMapProps>(
     );
 
     useEffect(() => {
-      if (!accessToken || !containerRef.current) {
+      if (!containerRef.current) {
         return;
       }
 
-      mapboxgl.accessToken = accessToken;
+      maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
 
-      const map = new mapboxgl.Map({
+      const map = new maplibregl.Map({
         container: containerRef.current,
-        style: MAPBOX_STYLE_URL,
-        center: SALINAS_VALLEY_CENTER,
+        style: FREE_SATELLITE_STYLE,
+        center: BHOPAL_MP_CENTER,
         zoom: INITIAL_MAP_ZOOM,
         pitch: latestLayersRef.current.layerVisibility.is3dEarth ? 38 : 0,
         bearing: latestLayersRef.current.layerVisibility.is3dEarth ? -12 : 0,
-        projection: latestLayersRef.current.layerVisibility.is3dEarth
-          ? "globe"
-          : "mercator",
         attributionControl: false,
-        antialias: true,
       });
 
-      const navControl = new mapboxgl.NavigationControl({
+      const navControl = new maplibregl.NavigationControl({
         visualizePitch: true,
         showCompass: true,
       });
       map.addControl(navControl, "bottom-right");
 
-      const scaleControl = new mapboxgl.ScaleControl({
+      const scaleControl = new maplibregl.ScaleControl({
         maxWidth: 120,
         unit: "metric",
       });
@@ -249,7 +244,7 @@ export const FieldMap = forwardRef<FieldMapHandle, FieldMapProps>(
         defaultMode: "simple_select",
         styles: DRAW_STYLES,
       });
-      map.addControl(draw, "top-right");
+      map.addControl(draw as unknown as maplibregl.IControl, "top-right");
 
       mapRef.current = map;
       drawRef.current = draw;
@@ -333,26 +328,31 @@ export const FieldMap = forwardRef<FieldMapHandle, FieldMapProps>(
         }
       };
 
+      const drawEvents = map as unknown as {
+        on: (event: string, listener: (e: never) => void) => void;
+        off: (event: string, listener: (e: never) => void) => void;
+      };
+
       map.on("load", handleLoad);
       map.on("error", handleError);
-      map.on("draw.create", handleCreate);
-      map.on("draw.update", handleUpdate);
-      map.on("draw.delete", handleDelete);
-      map.on("draw.modechange", handleModeChange);
+      drawEvents.on("draw.create", handleCreate as (e: never) => void);
+      drawEvents.on("draw.update", handleUpdate as (e: never) => void);
+      drawEvents.on("draw.delete", handleDelete as (e: never) => void);
+      drawEvents.on("draw.modechange", handleModeChange as (e: never) => void);
 
       return () => {
         mapLoadedRef.current = false;
         map.off("load", handleLoad);
         map.off("error", handleError);
-        map.off("draw.create", handleCreate);
-        map.off("draw.update", handleUpdate);
-        map.off("draw.delete", handleDelete);
-        map.off("draw.modechange", handleModeChange);
+        drawEvents.off("draw.create", handleCreate as (e: never) => void);
+        drawEvents.off("draw.update", handleUpdate as (e: never) => void);
+        drawEvents.off("draw.delete", handleDelete as (e: never) => void);
+        drawEvents.off("draw.modechange", handleModeChange as (e: never) => void);
         map.remove();
         mapRef.current = null;
         drawRef.current = null;
       };
-    }, [accessToken]);
+    }, []);
 
     useEffect(() => {
       const map = mapRef.current;
@@ -394,8 +394,8 @@ export const FieldMap = forwardRef<FieldMapHandle, FieldMapProps>(
 
         map.setStyle(
           layerVisibility.satellite
-            ? MAPBOX_STYLE_URL
-            : MAPBOX_STREETS_STYLE_URL
+            ? FREE_SATELLITE_STYLE
+            : FREE_STREETS_STYLE
         );
         return;
       }
@@ -419,35 +419,6 @@ export const FieldMap = forwardRef<FieldMapHandle, FieldMapProps>(
       );
       syncTramlinesLayer(map, tramlinesGeoJson, layerVisibility.tramlines);
     }, [layerVisibility, ndviSource, tramlinesGeoJson]);
-
-    if (!accessToken) {
-      return (
-        <div className="relative flex h-full w-full items-center justify-center bg-[#0b0f0d] px-6 text-zinc-200">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.08)_0%,transparent_65%)]"
-          />
-          <div className="relative z-10 max-w-md rounded-2xl border border-white/10 bg-zinc-900/80 p-6 shadow-2xl backdrop-blur-xl">
-            <div className="mb-3 flex items-center gap-2.5 text-emerald-400">
-              <KeyRound className="h-5 w-5" />
-              <h2 className="text-sm font-semibold tracking-wide uppercase">
-                Mapbox Token Required
-              </h2>
-            </div>
-            <p className="text-sm leading-relaxed text-zinc-300">
-              Add your public Mapbox GL access token to{" "}
-              <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-emerald-300">
-                .env.local
-              </code>{" "}
-              to load satellite imagery for Salinas Valley, California.
-            </p>
-            <pre className="mt-4 overflow-x-auto rounded-lg border border-white/10 bg-black/50 p-3 font-mono text-xs text-zinc-300">
-              NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN=pk.your_token_here
-            </pre>
-          </div>
-        </div>
-      );
-    }
 
     return (
       <div className="relative h-full w-full bg-[#0b0f0d]">

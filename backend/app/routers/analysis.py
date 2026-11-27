@@ -26,6 +26,8 @@ from app.services.raster_service import (
     calculate_raster_mapbox_bounds,
     calculate_mapbox_image_bounds,
 )
+from app.services.ag_algorithms import generate_ab_tramlines
+from app.services.member4_agronomist import generate_deterministic_diagnosis
 
 router = APIRouter(tags=["Field Analysis"])
 
@@ -174,34 +176,27 @@ async def analyze_field(request: FieldAnalysisRequest):
             colormap="RdYlGn"
         )
 
-        # 7. Scouting Pins (Linear drip choke and nutrient deficiency)
-        cached_record = stac_result.get("cached_record", {})
-        raw_pins = cached_record.get("scouting_pins", [
-            {
-                "pin_number": 1,
-                "pin_type": "DRIP_CHOKE",
-                "severity": "HIGH",
-                "coordinates": [round(min(lngs) + (max(lngs) - min(lngs)) * 0.75, 4), round(min(lats) + (max(lats) - min(lats)) * 0.40, 4)],
-                "title": "Sub-Surface Drip Line Deficit",
-                "description": "Linear spectral deficit on lateral run #4. NDWI down 28%.",
-                "estimated_loss_usd": -9450,
-                "loss_percentage": -14.2
-            }
-        ])
-        scouting_pins = [ScoutingPin(**p) for p in raw_pins]
-
-        # 8. AI Agronomist Diagnostic Hook (Member 4 integration)
-        ai_diagnostic = AIDiagnosticSummary(
-            root_cause="Lateral drip irrigation valve obstruction causing acute canopy dehydration.",
-            urgency_level="CRITICAL (Action required within 36 hours)",
-            action_steps=[
-                "Deploy technician to coordinates [23.2590° N, 77.4148° E]",
-                "Inspect lateral manifold #4 for calcium sediment blockage",
-                "Flush line and execute variable rate +25% water override"
-            ],
-            equipment_override_command="ISOBUS: APPLY_RATE_BOOST(ZONE_4, 1.25)",
-            projected_loss_usd=-9450.0
+        # 6b. Generate 12m AB Tractor Guidance Tramlines (Member 3)
+        ab_tramlines = generate_ab_tramlines(
+            polygon_geojson=request.geometry.model_dump(),
+            spacing_meters=12.0,
         )
+
+        # 7 & 8. Deterministic Agronomic Diagnosis & Scouting Pins (Member 4)
+        raw_pins, raw_diagnostic = generate_deterministic_diagnosis(
+            ndvi=ndvi,
+            ndwi=ndwi,
+            valid_mask=valid_mask,
+            spectral_stats=stats_dict,
+            management_zones=zones_data,
+            polygon_coords=coords,
+            crop_type=request.crop_type or "Soybean",
+            analysis_source=analysis_source,
+            raster_transform=clipped_bands["transform"] if (analysis_source == "STAC_LIVE" and clipped_bands is not None) else None,
+            raster_crs=clipped_bands["crs"] if (analysis_source == "STAC_LIVE" and clipped_bands is not None) else None,
+        )
+        scouting_pins = [ScoutingPin(**p) for p in raw_pins]
+        ai_diagnostic = AIDiagnosticSummary(**raw_diagnostic)
 
         if analysis_source == "STAC_LIVE":
             sensing_date = stac_result.get("sensing_date", "2026-11-12")
@@ -224,6 +219,7 @@ async def analyze_field(request: FieldAnalysisRequest):
             raster_overlay=raster_overlay,
             management_zones=management_zones,
             scouting_pins=scouting_pins,
+            ab_tramlines_geojson=ab_tramlines,
             ai_diagnostic=ai_diagnostic
         )
 

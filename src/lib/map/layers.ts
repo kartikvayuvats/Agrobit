@@ -1,4 +1,4 @@
-import type { GeoJSONSource, ImageSource, Map as MapboxMap } from "mapbox-gl";
+import type { GeoJSONSource, ImageSource, Map as MapboxMap } from "maplibre-gl";
 import { MAP_LAYER_IDS, MAP_SOURCE_IDS } from "@/lib/geo/constants";
 import type { NdviOverlaySource, TramlinesGeoJson } from "@/types/field";
 
@@ -229,32 +229,12 @@ export function enableSatelliteFallback(
 
 export function syncEarth3dMode(map: MapboxMap, enabled3d: boolean): void {
   try {
-    map.setProjection(enabled3d ? "globe" : "mercator");
-
-    if (enabled3d) {
-      map.setFog({
-        color: "rgb(186, 210, 235)",
-        "high-color": "rgb(36, 92, 223)",
-        "horizon-blend": 0.03,
-        "space-color": "rgb(11, 15, 25)",
-        "star-intensity": 0.5,
-      });
-
-      if (!map.getSource(MAP_SOURCE_IDS.terrainDem)) {
-        map.addSource(MAP_SOURCE_IDS.terrainDem, {
-          type: "raster-dem",
-          url: "mapbox://mapbox.mapbox-terrain-dem-v1",
-          tileSize: 512,
-          maxzoom: 14,
-        });
-      }
-      map.setTerrain({ source: MAP_SOURCE_IDS.terrainDem, exaggeration: 1.4 });
-    } else {
-      map.setTerrain(null);
-      map.setFog({});
-    }
+    const maybeGlobe = map as unknown as {
+      setProjection?: (proj: { type: string }) => void;
+    };
+    maybeGlobe.setProjection?.({ type: enabled3d ? "globe" : "mercator" });
   } catch {
-    // Ignore if style is still initializing or DEM tiles are unavailable.
+    // Ignore if style is still initializing or globe projection is unavailable.
   }
 }
 
@@ -265,8 +245,9 @@ export function syncSatelliteVisibility(map: MapboxMap, visible: boolean): void 
   for (const layer of layers) {
     if (
       layer.id === "satellite" ||
+      layer.id === "satellite-tiles" ||
       layer.id === MAP_LAYER_IDS.satelliteFallback ||
-      layer.source === "mapbox://mapbox.satellite"
+      ("source" in layer && layer.source === "mapbox://mapbox.satellite")
     ) {
       map.setLayoutProperty(
         layer.id,
