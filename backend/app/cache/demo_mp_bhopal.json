@@ -1,0 +1,53 @@
+{
+  "field_code": "MP_DEMO_PARCEL",
+  "name": "Illustrative Bhopal Demo Parcel (Not a Real Farm)",
+  "crop_type": "Soybean",
+  "location": "Bhopal Area, Madhya Pradesh (Illustrative Demo)",
+  "center": [77.4126, 23.2599],
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [77.4080, 23.2640],
+        [77.4170, 23.2640],
+        [77.4170, 23.2560],
+        [77.4080, 23.2560],
+        [77.4080, 23.2640]
+      ]
+    ]
+  },
+  "sensing_date": "2026-11-12",
+  "satellite": "Synthetic Demo (Illustrative MP - Not Real Satellite Data)",
+  "cloud_cover_pct": 0.0,
+  "stats": {
+    "mean_ndvi": 0.742,
+    "min_ndvi": 0.284,
+    "max_ndvi": 0.885,
+    "mean_ndwi": 0.318,
+    "stress_zone_pct": 10.2,
+    "area_hectares": 81.9,
+    "perimeter_meters": 3616.0
+  },
+  "scouting_pins": [
+    {
+      "pin_number": 1,
+      "pin_type": "DRIP_CHOKE",
+      "severity": "HIGH",
+      "coordinates": [77.4148, 23.2590],
+      "title": "Illustrative Sub-Surface Drip Line Deficit",
+      "description": "Simulated demo anomaly along eastern lateral line. Not a real satellite observation.",
+      "estimated_loss_usd": -9450,
+      "loss_percentage": -14.2
+    },
+    {
+      "pin_number": 2,
+      "pin_type": "NUTRIENT_LAG",
+      "severity": "MEDIUM",
+      "coordinates": [77.4105, 23.2615],
+      "title": "Illustrative Nitrogen Depletion Zone",
+      "description": "Simulated moderate NDVI thinning for demo display.",
+      "estimated_loss_usd": -2300,
+      "loss_percentage": -3.5
+    }
+  ]
+}

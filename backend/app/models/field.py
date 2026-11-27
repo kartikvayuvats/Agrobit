@@ -1,0 +1,92 @@
+from typing import List, Dict, Any, Optional
+from pydantic import BaseModel, Field
+
+
+class GeoJSONPolygon(BaseModel):
+    """GeoJSON Polygon Geometry definition."""
+    type: str = Field(default="Polygon", description="Must be 'Polygon'")
+    coordinates: List[List[List[float]]] = Field(
+        ...,
+        description="List of linear rings. The first ring is the exterior boundary as [lng, lat] pairs."
+    )
+
+
+class FieldAnalysisRequest(BaseModel):
+    """Payload received from Member 1's frontend or Member 5's seeded parcels."""
+    field_code: Optional[str] = Field(default="MP_DEMO_PARCEL", description="Field identifier")
+    name: Optional[str] = Field(default="Illustrative Bhopal Demo Parcel", description="Human-readable field name")
+    crop_type: Optional[str] = Field(default="Soybean", description="Crop planted in parcel")
+    geometry: GeoJSONPolygon = Field(..., description="GeoJSON Polygon boundary")
+    max_cloud_cover: Optional[float] = Field(default=10.0, description="Max acceptable cloud cover %")
+    force_cache: Optional[bool] = Field(default=False, description="Force offline cache usage for instant demo")
+
+
+class SpectralStats(BaseModel):
+    """Multispectral summary computed by Kartik via Rasterio & NumPy."""
+    mean_ndvi: float = Field(..., description="Average Normalized Difference Vegetation Index")
+    min_ndvi: float = Field(..., description="Minimum NDVI within boundary")
+    max_ndvi: float = Field(..., description="Maximum NDVI within boundary")
+    mean_ndwi: float = Field(..., description="Average Normalized Difference Water Index")
+    stress_zone_pct: float = Field(..., description="Percentage of parcel acreage experiencing stress (NDVI < 0.60)")
+    area_hectares: float = Field(..., description="Total parcel area in hectares")
+    perimeter_meters: float = Field(..., description="Total boundary perimeter in meters")
+
+
+class RasterOverlayInfo(BaseModel):
+    """Georeferenced PNG overlay for Member 1's Mapbox client."""
+    png_url: str = Field(..., description="URL or data URI of the color-ramped NDVI PNG")
+    bounds: List[List[float]] = Field(
+        ...,
+        description="4-corner coordinates [[top-left], [top-right], [bottom-right], [bottom-left]] for Mapbox ImageSource"
+    )
+    colormap: str = Field(default="RdYlGn", description="Scientific color ramp used")
+
+
+class ManagementZone(BaseModel):
+    """Handed off to Member 3 for tractor prescription & Shapefile bundling."""
+    zone_id: int
+    name: str
+    ndvi_range: str
+    hectares: float
+    percentage: float
+    prescription: str
+
+
+class ScoutingPin(BaseModel):
+    """Anomaly pinpoint for Member 1's HUD and Member 4's LLM Agronomist."""
+    pin_number: int
+    pin_type: str
+    severity: str
+    coordinates: List[float] = Field(..., description="[longitude, latitude]")
+    title: str
+    description: str
+    estimated_loss_usd: float
+    loss_percentage: float
+
+
+class AIDiagnosticSummary(BaseModel):
+    """Structured AI Agronomist interpretation from Member 4."""
+    root_cause: str
+    urgency_level: str
+    action_steps: List[str]
+    equipment_override_command: str
+    projected_loss_usd: float
+
+
+class FieldAnalysisResponse(BaseModel):
+    """Complete response returned to Member 1 and synced with Member 5's PostGIS."""
+    field_code: str
+    sensing_date: str
+    satellite: str
+    cloud_cover_pct: float
+    source: str = Field(..., description="'STAC_LIVE' or 'SYNTHETIC_DEMO'")
+    fallback_reason: Optional[str] = Field(
+        default=None,
+        description="Brief explanation when source is 'SYNTHETIC_DEMO', or null when 'STAC_LIVE'"
+    )
+    stats: SpectralStats
+    raster_overlay: RasterOverlayInfo
+    management_zones: List[ManagementZone]
+    scouting_pins: List[ScoutingPin]
+    ab_tramlines_geojson: Optional[Dict[str, Any]] = None
+    ai_diagnostic: Optional[AIDiagnosticSummary] = None
