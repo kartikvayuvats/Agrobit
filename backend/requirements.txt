@@ -19,7 +19,7 @@ requests>=2.31.0
 
 # Color Mapping & Raster Tile Generation
 matplotlib>=3.8.3
-pillow>=10.2.0commi
+pillow>=10.2.0
 
 # Environment & Utilities
 python-dotenv>=1.0.1
