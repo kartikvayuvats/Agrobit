@@ -12,17 +12,19 @@ class GeoJSONPolygon(BaseModel):
 
 
 class FieldAnalysisRequest(BaseModel):
-    """Payload received from Member 1's frontend or Member 5's seeded parcels."""
+    """Payload received from frontend or seeded parcels."""
     field_code: Optional[str] = Field(default="MP_DEMO_PARCEL", description="Field identifier")
     name: Optional[str] = Field(default="Illustrative Bhopal Demo Parcel", description="Human-readable field name")
     crop_type: Optional[str] = Field(default="Soybean", description="Crop planted in parcel")
     geometry: GeoJSONPolygon = Field(..., description="GeoJSON Polygon boundary")
     max_cloud_cover: Optional[float] = Field(default=10.0, description="Max acceptable cloud cover %")
     force_cache: Optional[bool] = Field(default=False, description="Force offline cache usage for instant demo")
+    tramline_spacing_meters: Optional[float] = Field(default=12.0, description="AB tramline spacing in meters")
+    tramline_heading_deg: Optional[float] = Field(default=None, description="Optional compass heading (0-180 deg clockwise from North)")
 
 
 class SpectralStats(BaseModel):
-    """Multispectral summary computed by Kartik via Rasterio & NumPy."""
+    """Multispectral summary computed via Rasterio & NumPy."""
     mean_ndvi: float = Field(..., description="Average Normalized Difference Vegetation Index")
     min_ndvi: float = Field(..., description="Minimum NDVI within boundary")
     max_ndvi: float = Field(..., description="Maximum NDVI within boundary")
@@ -30,26 +32,31 @@ class SpectralStats(BaseModel):
     stress_zone_pct: float = Field(..., description="Percentage of parcel acreage experiencing stress (NDVI < 0.60)")
     area_hectares: float = Field(..., description="Total parcel area in hectares")
     perimeter_meters: float = Field(..., description="Total boundary perimeter in meters")
+    total_valid_pixels: int = Field(default=0, description="Total valid satellite pixels inside field boundary")
+    healthy_area_hectares: float = Field(default=0.0, description="Zone 1 + Zone 2 area in hectares (NDVI >= 0.60)")
+    inspection_area_hectares: float = Field(default=0.0, description="Zone 3 caution area requiring inspection in hectares")
+    critical_area_hectares: float = Field(default=0.0, description="Zone 4 critical area flagged for investigation in hectares")
 
 
 class RasterOverlayInfo(BaseModel):
-    """Georeferenced PNG overlay for Member 1's Mapbox client."""
-    png_url: str = Field(..., description="URL or data URI of the color-ramped NDVI PNG")
+    """Georeferenced PNG overlay for MapLibre/Mapbox client."""
+    png_url: str = Field(..., description="URL or data URI of the color-ramped raster PNG")
     bounds: List[List[float]] = Field(
         ...,
-        description="4-corner coordinates [[top-left], [top-right], [bottom-right], [bottom-left]] for Mapbox ImageSource"
+        description="4-corner coordinates [[top-left], [top-right], [bottom-right], [bottom-left]] for ImageSource"
     )
     colormap: str = Field(default="RdYlGn", description="Scientific color ramp used")
 
 
 class ManagementZone(BaseModel):
-    """Handed off to Member 3 for tractor prescription & Shapefile bundling."""
+    """Zone summary for tractor prescription & Shapefile bundling."""
     zone_id: int
     name: str
     ndvi_range: str
     hectares: float
     percentage: float
     prescription: str
+    pixel_count: int = 0
 
 
 class ScoutingPin(BaseModel):
@@ -86,7 +93,35 @@ class FieldAnalysisResponse(BaseModel):
     )
     stats: SpectralStats
     raster_overlay: RasterOverlayInfo
+    ndwi_overlay: Optional[RasterOverlayInfo] = None
     management_zones: List[ManagementZone]
+    management_zones_geojson: Optional[Dict[str, Any]] = None
     scouting_pins: List[ScoutingPin]
     ab_tramlines_geojson: Optional[Dict[str, Any]] = None
+    tramlines_metadata: Optional[Dict[str, Any]] = None
     ai_diagnostic: Optional[AIDiagnosticSummary] = None
+
+
+class TramlineRequest(BaseModel):
+    """Request payload for standalone AB tractor guidance tramline generation."""
+    geometry: GeoJSONPolygon
+    spacing_meters: float = Field(default=12.0, gt=0.0, le=200.0)
+    heading_deg: Optional[float] = Field(default=None, description="Compass bearing clockwise from North (0-180 deg)")
+    metric_crs: Optional[str] = Field(default=None, description="Optional projected metric EPSG code")
+
+
+class PrescriptionExportRequest(BaseModel):
+    """Request payload for GeoJSON, CSV, or Shapefile ZIP prescription exports."""
+    field_code: str = "FIELD_01"
+    name: str = "Agricultural Field"
+    crop_type: str = "Crop"
+    sensing_date: str = "Unknown"
+    satellite: str = "Copernicus Sentinel-2"
+    source: str = "STAC_LIVE"
+    geometry: Optional[GeoJSONPolygon] = None
+    stats: Optional[SpectralStats] = None
+    management_zones: Optional[List[ManagementZone]] = None
+    management_zones_geojson: Optional[Dict[str, Any]] = None
+    ab_tramlines_geojson: Optional[Dict[str, Any]] = None
+    max_cloud_cover: Optional[float] = 10.0
+    force_cache: Optional[bool] = False
