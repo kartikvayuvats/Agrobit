@@ -82,7 +82,7 @@ def _validate_polygon_coordinates(coordinates: List[List[List[float]]]) -> List[
 @router.post("/api/analyze-field", response_model=FieldAnalysisResponse)
 async def analyze_field(request: FieldAnalysisRequest):
     """
-    Core Pipeline Endpoint owned by Member 2:
+    Core Pipeline Endpoint owned by Kartik:
     1. Validates polygon boundary coordinates from Member 1.
     2. Calculates perimeter (m) and acreage (ha).
     3. Queries Sentinel-2 STAC orbit data (with automatic 3s timeout fallback).

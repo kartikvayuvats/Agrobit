@@ -22,7 +22,7 @@ class FieldAnalysisRequest(BaseModel):
 
 
 class SpectralStats(BaseModel):
-    """Multispectral summary computed by Member 2 via Rasterio & NumPy."""
+    """Multispectral summary computed by Kartik via Rasterio & NumPy."""
     mean_ndvi: float = Field(..., description="Average Normalized Difference Vegetation Index")
     min_ndvi: float = Field(..., description="Minimum NDVI within boundary")
     max_ndvi: float = Field(..., description="Maximum NDVI within boundary")
