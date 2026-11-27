@@ -1,156 +1,221 @@
+
 # Agrobit 🛰️🌾
 > **Zero-Hardware Satellite Precision Farming & Autonomous Yield-Risk Engine**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](https://opensource.org/licenses/MIT)
 [![Satellite: Copernicus Sentinel-2](https://img.shields.io/badge/Satellite-Copernicus%20Sentinel--2B-blue.svg)](https://dataspace.copernicus.eu/)
-[![Framework: Next.js 15](https://img.shields.io/badge/Frontend-Next.js%2015-black.svg)](https://nextjs.org/)
+[![Frontend: Next.js 15](https://img.shields.io/badge/Frontend-Next.js%2015-black.svg)](https://nextjs.org/)
 [![Backend: FastAPI](https://img.shields.io/badge/Backend-FastAPI%20Python-009688.svg)](https://fastapi.tiangolo.com/)
 [![Geospatial: Rasterio & NumPy](https://img.shields.io/badge/Geospatial-Rasterio%20%26%20NumPy-orange.svg)](https://rasterio.readthedocs.io/)
-a
+
 ---
 
 ## 📌 Executive Summary
 
-Every year, mid-sized farmers lose **up to 30% of their crop yields** to undetected irrigation leaks, sub-surface drip chokes, and nutrient deficiencies. Today, precision agriculture solutions are locked behind **\$20,000+ hardware installations** (IoT soil sensors, dedicated multispectral drones, and proprietary enterprise paywalls).
+Agrobit is a browser-based precision agriculture platform designed to make satellite-powered field analysis more accessible to farmers.
 
-**Agrobit** democratizes precision agriculture with a **zero-hardware, browser-based GIS platform**. Powered by free public Earth Observation satellites (ESA Copernicus Sentinel-2 and NASA Landsat), Agrobit allows growers to draw field boundaries, calculate multi-spectral crop vigor indices (NDVI/NDWI), detect water-stress anomalies up to 14 days before visible leaf discoloration occurs, and generate tractor-ready variable-rate prescription files.
+The platform aims to use public Earth Observation data, including ESA Copernicus Sentinel-2 and NASA Landsat, to help users analyse agricultural fields, inspect vegetation health, identify potential water-stress anomalies, and support precision farming decisions without requiring dedicated on-field IoT hardware.
+
+Users can draw field boundaries, view geospatial information, analyse vegetation indices such as NDVI and NDWI, and access agronomic insights through an interactive GIS interface.
 
 ---
 
 ## 🌟 Key Features
 
-* **📐 Vector Field Plotting & Boundary Measurement**:
-  * Click-to-draw polygon plotting with vertex coordinates (P1–P5) and real-time edge length measurement in meters.
-  * Standard CRS reprojection support (`EPSG:4326 WGS84` & `EPSG:32610 UTM Zone 10N`).
-* **🛰️ Automated Multispectral Index Computation**:
-  * **NDVI (Normalized Difference Vegetation Index)**: Measures photosynthetic canopy density and biomass vigor.
-  * **NDWI (Normalized Difference Water Index)**: Measures internal leaf water content to detect drought stress before wilting occurs.
-* **🚜 Equipment Guidance Tramlines (AB Lines)**:
-  * Overlays parallel 12m equipment passes across farm parcels for optimized sprayer, seeder, and combine navigation.
-* **📍 Field Scouting Pins**:
-  * Drop geo-tagged scouting markers on anomalies (`Pin #01: Drip Line Deficit`, `Pin #02: Nutrient Lag`) synced directly to mobile devices.
-* **📊 Zonal Classification & Prescription Export**:
-  * Auto-clusters parcel acreage into discrete management zones (Zone 1: Optimal > 0.75, Zone 2: Moderate, Zone 3: Caution, Zone 4: Severe Stress).
-  * One-click export to machine-ready formats: **ESRI Shapefile (.SHP)**, **GeoJSON**, and **ISO-XML / ISOBUS** for tractor terminals.
+- **📐 Field Plotting & Boundary Measurement**
+  - Draw agricultural field boundaries using an interactive map.
+  - Capture polygon vertices and geographic coordinates.
+  - Calculate field area and perimeter.
+  - Support geographic coordinates using EPSG:4326 (WGS84).
+
+- **🛰️ Multispectral Vegetation Analysis**
+  - **NDVI (Normalized Difference Vegetation Index):** Helps assess vegetation density and crop vigour.
+  - **NDWI (Normalized Difference Water Index):** Helps assess vegetation water content and potential water stress.
+
+- **🚜 Equipment Guidance Tramlines**
+  - Display parallel equipment guidance lines across field parcels.
+  - Support 12-metre tramline spacing for field-operation planning.
+
+- **📍 Field Scouting**
+  - Place geo-tagged markers at locations that require inspection.
+  - Associate field observations with geographic coordinates.
+
+- **📊 Management Zones & Prescription Support**
+  - Classify field regions based on vegetation-index values.
+  - Support management-zone visualisation and future prescription exports.
 
 ---
 
 ## 🔬 Scientific Methodology
 
-Healthy vegetation absorbs red light for photosynthesis while strongly reflecting Near-Infrared (NIR) radiation due to the cellular structure of healthy mesophyll leaves. Stressed vegetation does the opposite.
+Healthy vegetation absorbs red light for photosynthesis and reflects near-infrared (NIR) radiation. Vegetation indices use differences in reflected wavelengths to help assess crop conditions.
 
 ### 1. Normalized Difference Vegetation Index (NDVI)
-$$\text{NDVI} = \frac{\text{Band 8 (NIR)} - \text{Band 4 (Red)}}{\text{Band 8 (NIR)} + \text{Band 4 (Red)}}$$
-* **$> 0.75$**: Dense, optimal canopy vigor (High biomass)
-* **$0.45 - 0.75$**: Moderate vegetative growth
-* **$< 0.45$**: Severe vegetative stress / canopy thinning
+
+\[
+NDVI = \frac{NIR - Red}{NIR + Red}
+\]
+
+For Sentinel-2:
+
+- Band 8: Near-infrared (NIR)
+- Band 4: Red
+
+Indicative interpretation:
+
+- **Above 0.75:** Dense vegetation
+- **0.45–0.75:** Moderate vegetation
+- **Below 0.45:** Potential vegetation stress or sparse canopy
+
+These thresholds are indicative and depend on crop type, growth stage, and local conditions.
 
 ### 2. Normalized Difference Water Index (NDWI)
-$$\text{NDWI} = \frac{\text{Band 8 (NIR)} - \text{Band 11 (SWIR)}}{\text{Band 8 (NIR)} + \text{Band 11 (SWIR)}}$$
-* Detects sub-surface irrigation choke-points days before plants experience irreversible cellular wilting.
+
+\[
+NDWI = \frac{NIR - SWIR}{NIR + SWIR}
+\]
+
+For the Sentinel-2 formulation used here:
+
+- Band 8: Near-infrared (NIR)
+- Band 11: Short-wave infrared (SWIR)
+
+NDWI can help identify changes in vegetation water content.
 
 ---
 
 ## 🏗️ System Architecture
 
-```
-[ User Browser / Next.js Client ]
-       │  (1) Draws parcel polygon & submits GeoJSON
-       ▼
-[ Python / FastAPI Backend ]
-       │  (2) Queries public SpatioTemporal Asset Catalog (STAC API)
-       ▼
-[ Copernicus Data Space / AWS Earth Search ]
-       │  (3) Downloads Sentinel-2 Level-2A BOA Reflectance (B04, B08, B11)
-       ▼
-[ Geospatial Engine (Rasterio + NumPy) ]
-       │  (4) Clips raster to polygon, computes NDVI/NDWI arrays, & clusters zones
-       ▼
-[ Automated Agronomic Diagnostic ]
-       │  (5) Generates financial yield-risk assessment & anomaly coordinates
-       ▼
-[ Frontend GIS Map Canvas ] ──▶ Displays vector boundary, AB lines, & export options
-```
+The planned processing workflow is:
+
+1. The user draws a field parcel in the frontend GIS interface.
+2. The frontend sends the parcel geometry to the Python backend.
+3. The backend queries satellite imagery through a SpatioTemporal Asset Catalog (STAC) API.
+4. Sentinel-2 imagery is processed using geospatial libraries.
+5. Vegetation indices and relevant field statistics are calculated.
+6. Analysis results are returned to the frontend for visualisation.
+
+**Technology workflow:**
+
+`Browser / Next.js → FastAPI → STAC API → Sentinel-2 imagery → Raster processing → Agronomic analysis → GIS visualisation`
 
 ---
 
 ## 💻 Tech Stack
 
 | Layer | Technologies |
-| :--- | :--- |
-| **Frontend UI** | **Next.js 15 (React 19)**, **Tailwind CSS**, **Lucide Icons** |
-| **Geospatial Canvas** | **Mapbox GL JS** / **OpenLayers**, **SVG Vector Rendering** |
-| **Backend API** | **FastAPI (Python 3.11+)**, **Uvicorn** |
-| **Raster Processing** | **Rasterio**, **Shapely**, **GeoPandas**, **NumPy** |
-| **Satellite Data Source**| **Copernicus Sentinel-2 Level-2A (ESA)** & **AWS Earth Search STAC API** |
-| **File Standards** | **GeoJSON**, **ESRI Shapefile (.SHP)**, **GeoTIFF**, **ISO-XML** |
+|---|---|
+| Frontend | Next.js 15, React 19, Tailwind CSS, Lucide React |
+| Geospatial Map | Mapbox GL JS, Mapbox GL Draw |
+| Geospatial Calculations | Turf.js |
+| Backend | Python, FastAPI, Uvicorn |
+| Raster Processing | Rasterio, NumPy, Shapely, GeoPandas |
+| Satellite Data | Copernicus Sentinel-2, STAC APIs |
+| Data Formats | GeoJSON, GeoTIFF, ESRI Shapefile, ISO-XML |
 
 ---
 
-## 🚀 Quickstart Guide
+## 🚀 Getting Started
 
 ### Prerequisites
-* **Node.js**: v18.0.0 or higher
-* **Python**: v3.10 or higher
-* **GDAL** (optional, recommended for local raster processing)
 
-### 1. Clone & Setup Repository
+- Node.js 18 or higher
+- npm
+- Python 3.10 or higher (for backend development)
+- A Mapbox public access token
+
+### 1. Clone the repository
+
 ```bash
 git clone https://github.com/kartikvayuvats/Agrobit.git
 cd Agrobit
 ```
 
-### 2. Backend Setup (FastAPI & Geospatial Engine)
+### 2. Frontend setup
+
+The Next.js frontend is located in the repository root.
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Create a `.env.local` file in the repository root and add your Mapbox public token:
+
+```env
+NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN=pk.your_mapbox_public_token
+```
+
+Do not commit `.env.local` or expose secret Mapbox tokens.
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### 3. Backend setup
+
+If the backend directory is present, navigate to it:
+
 ```bash
 cd backend
+```
+
+Create and activate a Python virtual environment.
+
+**Windows PowerShell:**
+
+```powershell
 python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+.\venv\Scripts\Activate.ps1
+```
 
-pip install fastapi uvicorn rasterio shapely geopandas numpy pystac-client requests
+**macOS / Linux:**
 
-# Run backend development server
+```bash
+python -m venv venv
+source venv/bin/activate
+```
+
+Install the backend dependencies using the project's requirements file, if available:
+
+```bash
+pip install -r requirements.txt
+```
+
+Start the FastAPI development server using the project's configured entry point. For example, if the application is exposed as `app` in `main.py`:
+
+```bash
 uvicorn main:app --reload --port 8000
 ```
 
-### 3. Frontend Setup (Next.js & GIS Canvas)
-```bash
-cd ../frontend
-npm install
-
-# Run frontend development server
-npm run dev
-```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
 ---
 
-## 🎯 2-Minute Hackathon Demo Script
+## 🎯 Hackathon Demo Flow
 
-* **0:00 - 0:30 (The Hook)**:
-  > *"Every season, family farms lose up to \$30,000 to hidden irrigation failures. Enterprise precision ag systems cost tens of thousands in hardware. We built Agrobit: zero-hardware precision agriculture powered entirely by public orbiters."*
-* **0:30 - 1:15 (Live Map Plotting)**:
-  * Select or draw a parcel over Salinas Valley on the map.
-  * Show the immediate calculation of edge distances (e.g., 842 m, 516 m) and surface area (184.2 ha).
-* **1:15 - 1:45 (Zonal Stress & Anomaly Identification)**:
-  * Toggle on the **NDVI Management Zones** to expose the red drought anomaly on the eastern boundary.
-  * Click on **Pin #01 (Drip Blockage Flag)** to show the root-cause diagnosis and projected yield loss: `-$9,450 (-14.2%)`.
-* **1:45 - 2:00 (Prescription Export & Close)**:
-  * Click **"Export Shapefile"** to show instant interoperability with commercial tractor displays (John Deere, Case IH).
-  * Highlight the global scalability: zero hardware, works for any field on the planet today.
+1. **Field Selection:** Open the interactive map and draw a parcel boundary.
+2. **Field Measurements:** Inspect the calculated field area, perimeter, and polygon coordinates.
+3. **Vegetation Analysis:** Toggle the NDVI layer to inspect vegetation-health patterns.
+4. **Equipment Guidance:** Display tramlines over the selected field.
+5. **Agronomic Insights:** Inspect the AI-generated field diagnosis and recommendations.
 
 ---
 
 ## 🗺️ Roadmap & Future Enhancements
 
-- [x] Vector parcel plotting with real-time metric edge dimensions
-- [x] Multi-spectral NDVI & NDWI band arithmetic
-- [x] AB equipment tramline generation
-- [x] ESRI Shapefile and GeoJSON export
-- [ ] Automated drone flyover mission waypoint generator (.KML)
-- [ ] Offline-first Progressive Web App (PWA) with WebAssembly raster processing
-- [ ] Carbon offset verification and audit logging for green credits
+- [ ] Automated drone mission waypoint generation.
+- [ ] Offline-first Progressive Web App.
+- [ ] Advanced field scouting and anomaly tracking.
+- [ ] Variable-rate prescription generation.
+- [ ] Tractor-terminal interoperability.
+- [ ] Carbon-credit verification and audit logging.
 
 ---
 
 ## 📄 License
-Distributed under the **MIT License**. See `LICENSE` for more information.
+
+Distributed under the MIT License. See the `LICENSE` file for more information.

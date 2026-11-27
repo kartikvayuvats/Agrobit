@@ -8,6 +8,7 @@ from fastapi.responses import Response
 from shapely.geometry import Polygon
 from typing import Any, Dict, List
 
+from app.config import settings
 from app.models.field import (
     FieldAnalysisRequest,
     FieldAnalysisResponse,
@@ -51,6 +52,7 @@ from app.services.raster_service import (
     calculate_raster_mapbox_bounds,
     calculate_mapbox_image_bounds,
 )
+from app.services.member4_agronomist import generate_agronomist_diagnosis
 
 router = APIRouter(tags=["Field Analysis"])
 
@@ -517,9 +519,33 @@ async def _run_field_analysis_pipeline(
         )
         tramlines_metadata = ab_tramlines_geojson.get("metadata")
 
-        # STEP 13: SCOUTING PINS
+        # STEP 13: DETERMINISTIC AGRONOMIC DIAGNOSIS & SCOUTING PINS
 
-        if analysis_source == "STAC_LIVE" and zone_array is not None:
+        raw_pins, raw_diagnostic = generate_agronomist_diagnosis(
+            ndvi=ndvi,
+            ndwi=ndwi,
+            valid_mask=valid_mask,
+            spectral_stats=stats_dict,
+            management_zones=zones_data,
+            polygon_coords=coords,
+            crop_type=request.crop_type or "Soybean",
+            analysis_source=analysis_source,
+            raster_transform=(
+                clipped_bands["transform"]
+                if (analysis_source == "STAC_LIVE" and clipped_bands is not None)
+                else None
+            ),
+            raster_crs=(
+                clipped_bands["crs"]
+                if (analysis_source == "STAC_LIVE" and clipped_bands is not None)
+                else None
+            ),
+            gemini_api_key=settings.GEMINI_API_KEY,
+            gemini_model=settings.GEMINI_MODEL,
+            gemini_timeout_seconds=settings.GEMINI_TIMEOUT_SECONDS,
+        )
+
+        if not raw_pins and analysis_source == "STAC_LIVE" and zone_array is not None:
             raw_pins = generate_scouting_pins_from_zones(
                 ndvi=ndvi,
                 ndwi=ndwi,
@@ -528,39 +554,11 @@ async def _run_field_analysis_pipeline(
                 zones_geojson=management_zones_geojson,
                 zones_summary=zones_data,
             )
-        else:
-            cached_record = stac_result.get(
-                "cached_record",
-                {}
-            )
-            raw_pins = cached_record.get(
-                "scouting_pins",
-                []
-            )
 
-        scouting_pins = [
-            ScoutingPin(**pin)
-            for pin in raw_pins
-        ]
+        scouting_pins = [ScoutingPin(**pin) for pin in raw_pins]
+        ai_diagnostic = AIDiagnosticSummary(**raw_diagnostic)
 
-        # STEP 14: REVIEW-ONLY AI DIAGNOSTIC
-
-        ai_diagnostic = AIDiagnosticSummary(
-            root_cause=(
-                "Satellite vegetation indicators require "
-                "field verification before an irrigation decision."
-            ),
-            urgency_level="REVIEW REQUIRED",
-            action_steps=[
-                "Inspect the field and confirm crop condition.",
-                "Check irrigation lines and soil moisture.",
-                "Confirm the cause before changing irrigation settings."
-            ],
-            equipment_override_command="",
-            projected_loss_usd=0.0
-        )
-
-        # STEP 15: SATELLITE METADATA
+        # STEP 14: SATELLITE METADATA
 
         if analysis_source == "STAC_LIVE":
 
@@ -598,7 +596,7 @@ async def _run_field_analysis_pipeline(
                 0.0
             )
 
-        # STEP 16: FINAL RESPONSE
+        # STEP 15: FINAL RESPONSE
 
         return FieldAnalysisResponse(
             field_code=request.field_code or "MP_DEMO_PARCEL",

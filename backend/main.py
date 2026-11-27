@@ -3,6 +3,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.routers.health import router as health_router
 from app.routers.analysis import router as analysis_router
+from app.routers.export import router as export_router
+from app.routers.parcels import router as parcels_router
 
 # Initialize FastAPI application
 app = FastAPI(
@@ -25,6 +27,8 @@ app.add_middleware(
 # Register API Routers
 app.include_router(health_router)
 app.include_router(analysis_router)
+app.include_router(export_router)
+app.include_router(parcels_router)
 
 
 @app.get("/")

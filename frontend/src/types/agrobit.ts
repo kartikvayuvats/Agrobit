@@ -63,8 +63,8 @@ export interface ScoutingPin {
   coordinates: [number, number];
   title: string;
   description: string;
-  estimated_loss_usd: number;
-  loss_percentage: number;
+  estimated_loss_usd: number | null;
+  loss_percentage: number | null;
 }
 
 export interface AIDiagnosticSummary {
@@ -72,7 +72,8 @@ export interface AIDiagnosticSummary {
   urgency_level: string;
   action_steps: string[];
   equipment_override_command: string;
-  projected_loss_usd: number;
+  diagnostic_source?: string;
+  projected_loss_usd: number | null;
 }
 
 export interface TramlinesMetadata {
