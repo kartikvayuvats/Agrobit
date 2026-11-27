@@ -1,4 +1,4 @@
-# TerraLens AgGIS - Member 2 Backend Dependencies
+# Agrobit - Member 2 Backend Dependencies
 # Satellite Pipeline & Earth Observation Data Core
 
 fastapi>=0.110.0

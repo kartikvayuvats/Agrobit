@@ -130,7 +130,7 @@ async def analyze_field(request: FieldAnalysisRequest):
                 analysis_source = "STAC_LIVE"
             except Exception as raster_err:
                 # Explicit fallback to synthetic demo data on raster read/clip/alignment failure
-                print(f"[TerraLens] Real raster processing failed ({raster_err}); using SYNTHETIC_DEMO fallback.")
+                print(f"[Agrobit] Real raster processing failed ({raster_err}); using SYNTHETIC_DEMO fallback.")
                 fallback_reason = f"Raster processing failed: {raster_err}"
                 red, nir, swir = generate_mp_synthetic_arrays(height=100, width=120)
         else:

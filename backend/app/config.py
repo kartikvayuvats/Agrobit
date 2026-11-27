@@ -4,7 +4,7 @@ from typing import List
 
 
 class Settings(BaseSettings):
-    APP_NAME: str = "TerraLens AgGIS - Satellite Pipeline API"
+    APP_NAME: str = "Agrobit - Satellite Pipeline API"
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = True
     PORT: int = 8000

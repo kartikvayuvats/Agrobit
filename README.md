@@ -1,4 +1,4 @@
-# TerraLens AgGIS 🛰️🌾
+# Agrobit 🛰️🌾
 > **Zero-Hardware Satellite Precision Farming & Autonomous Yield-Risk Engine**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](https://opensource.org/licenses/MIT)
@@ -13,7 +13,7 @@ a
 
 Every year, mid-sized farmers lose **up to 30% of their crop yields** to undetected irrigation leaks, sub-surface drip chokes, and nutrient deficiencies. Today, precision agriculture solutions are locked behind **\$20,000+ hardware installations** (IoT soil sensors, dedicated multispectral drones, and proprietary enterprise paywalls).
 
-**TerraLens AgGIS** democratizes precision agriculture with a **zero-hardware, browser-based GIS platform**. Powered by free public Earth Observation satellites (ESA Copernicus Sentinel-2 and NASA Landsat), TerraLens allows growers to draw field boundaries, calculate multi-spectral crop vigor indices (NDVI/NDWI), detect water-stress anomalies up to 14 days before visible leaf discoloration occurs, and generate tractor-ready variable-rate prescription files.
+**Agrobit** democratizes precision agriculture with a **zero-hardware, browser-based GIS platform**. Powered by free public Earth Observation satellites (ESA Copernicus Sentinel-2 and NASA Landsat), Agrobit allows growers to draw field boundaries, calculate multi-spectral crop vigor indices (NDVI/NDWI), detect water-stress anomalies up to 14 days before visible leaf discoloration occurs, and generate tractor-ready variable-rate prescription files.
 
 ---
 
@@ -96,8 +96,8 @@ $$\text{NDWI} = \frac{\text{Band 8 (NIR)} - \text{Band 11 (SWIR)}}{\text{Band 8 
 
 ### 1. Clone & Setup Repository
 ```bash
-git clone https://github.com/your-team/terralens-aggis.git
-cd terralens-aggis
+git clone https://github.com/kartikvayuvats/Agrobit.git
+cd Agrobit
 ```
 
 ### 2. Backend Setup (FastAPI & Geospatial Engine)
@@ -127,7 +127,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 ## 🎯 2-Minute Hackathon Demo Script
 
 * **0:00 - 0:30 (The Hook)**:
-  > *"Every season, family farms lose up to \$30,000 to hidden irrigation failures. Enterprise precision ag systems cost tens of thousands in hardware. We built TerraLens: zero-hardware precision agriculture powered entirely by public orbiters."*
+  > *"Every season, family farms lose up to \$30,000 to hidden irrigation failures. Enterprise precision ag systems cost tens of thousands in hardware. We built Agrobit: zero-hardware precision agriculture powered entirely by public orbiters."*
 * **0:30 - 1:15 (Live Map Plotting)**:
   * Select or draw a parcel over Salinas Valley on the map.
   * Show the immediate calculation of edge distances (e.g., 842 m, 516 m) and surface area (184.2 ha).
