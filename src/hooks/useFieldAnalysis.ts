@@ -6,7 +6,6 @@ import { buildMockPreviewResponse } from "@/lib/geo/mockPreview";
 import type {
   AnalysisStatus,
   AnalyzeFieldResponse,
-  ParcelMetrics,
   PolygonFeature,
 } from "@/types/field";
 
@@ -15,7 +14,7 @@ interface UseFieldAnalysisResult {
   data: AnalyzeFieldResponse | null;
   error: string | null;
   isMockData: boolean;
-  analyze: (polygon: PolygonFeature, metrics: ParcelMetrics) => Promise<void>;
+  analyze: (polygon: PolygonFeature) => Promise<void>;
   loadMockPreview: (polygon: PolygonFeature) => void;
   reset: () => void;
 }
@@ -58,7 +57,7 @@ export function useFieldAnalysis(): UseFieldAnalysisResult {
   );
 
   const analyze = useCallback(
-    async (polygon: PolygonFeature, metrics: ParcelMetrics) => {
+    async (polygon: PolygonFeature) => {
       cancelInFlight();
       const controller = new AbortController();
       abortControllerRef.current = controller;
@@ -68,12 +67,17 @@ export function useFieldAnalysis(): UseFieldAnalysisResult {
       setIsMockData(false);
 
       try {
+        const properties = (polygon.properties ?? {}) as Record<string, unknown>;
+        const fieldCode =
+          typeof properties.field_code === "string"
+            ? properties.field_code
+            : "MP_CUSTOM";
         const result = await postAnalyzeField(
           {
             geometry: polygon.geometry,
-            coordinates: metrics.coordinates,
-            areaHectares: metrics.areaHectares,
-            perimeterMeters: metrics.perimeterMeters,
+            field_code: fieldCode,
+            name: typeof properties.name === "string" ? properties.name : "Madhya Pradesh Field",
+            crop_type: typeof properties.crop_type === "string" ? properties.crop_type : "Soybean",
           },
           controller.signal
         );

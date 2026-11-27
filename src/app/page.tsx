@@ -47,7 +47,7 @@ export default function HomePage() {
 
   const handleAnalyze = useCallback(() => {
     if (!polygon || !metrics) return;
-    void analyze(polygon, metrics);
+    void analyze(polygon);
   }, [analyze, metrics, polygon]);
 
   const handleLoadMockPreview = useCallback(() => {

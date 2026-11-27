@@ -1,4 +1,4 @@
-import type { GeoJSONSource, ImageSource, Map as MapboxMap } from "maplibre-gl";
+import type { GeoJSONSource, ImageSource, Map as MapboxMap } from "mapbox-gl";
 import { MAP_LAYER_IDS, MAP_SOURCE_IDS } from "@/lib/geo/constants";
 import type { NdviOverlaySource, TramlinesGeoJson } from "@/types/field";
 

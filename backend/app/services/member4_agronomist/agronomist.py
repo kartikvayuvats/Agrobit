@@ -1,6 +1,12 @@
-import numpy as np
+import json
+import logging
 from typing import Dict, Any, List, Optional, Tuple
+
+import numpy as np
+import requests
 from rasterio.warp import transform as warp_transform
+
+logger = logging.getLogger(__name__)
 
 
 def _is_linear_pattern(rows: np.ndarray, cols: np.ndarray) -> bool:
@@ -218,6 +224,118 @@ def generate_deterministic_diagnosis(
         "action_steps": action_steps,
         "equipment_override_command": override_cmd,
         "projected_loss_usd": None,
+        "diagnostic_source": "DETERMINISTIC",
     }
 
     return scouting_pins, ai_diagnostic
+
+
+def generate_agronomist_diagnosis(
+    *,
+    gemini_api_key: str = "",
+    gemini_model: str = "gemini-2.5-flash",
+    gemini_timeout_seconds: float = 5.0,
+    **diagnosis_inputs: Any,
+) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Return deterministic findings, optionally with a validated Gemini interpretation.
+
+    The deterministic result remains the fallback and authority for measured values,
+    candidate anomaly pins, equipment guidance, and financial estimates. Gemini only
+    rewrites the diagnosis and action text from the supplied evidence.
+    """
+    pins, deterministic = generate_deterministic_diagnosis(**diagnosis_inputs)
+    if not gemini_api_key.strip():
+        return pins, deterministic
+
+    stats = diagnosis_inputs.get("spectral_stats", {})
+    zones = diagnosis_inputs.get("management_zones", [])
+    crop_type = diagnosis_inputs.get("crop_type", "crop")
+    source = diagnosis_inputs.get("analysis_source", "SYNTHETIC_DEMO")
+    evidence = {
+        "data_source": source,
+        "crop_type": crop_type,
+        "measured_statistics": stats,
+        "management_zones": zones,
+        "deterministic_findings": {
+            "root_cause": deterministic["root_cause"],
+            "urgency_level": deterministic["urgency_level"],
+            "action_steps": deterministic["action_steps"],
+        },
+        "constraints": [
+            "Interpret only the supplied measured statistics and deterministic findings.",
+            "Do not assert a confirmed irrigation blockage, disease, or nutrient cause.",
+            "A linear pattern is only a candidate for field scouting, not proof of cause.",
+            "No prior-scan trend, planting date, weather forecast, yield, or price data was supplied; do not invent them.",
+            "Do not provide dollar losses or equipment commands.",
+            "If data_source is SYNTHETIC_DEMO, state that the findings are illustrative synthetic demo results.",
+        ],
+    }
+    prompt = (
+        "Return one JSON object with exactly these fields: root_cause (string), "
+        "urgency_level (string), action_steps (array of 1 to 4 strings). "
+        "Use cautious, plain language and preserve the evidence and uncertainty. "
+        "Do not add other keys. Evidence: " + json.dumps(evidence, separators=(",", ":"))
+    )
+
+    request_body = {
+        "systemInstruction": {
+            "parts": [{
+                "text": (
+                    "You are an agronomy assistant that explains verified satellite measurements. "
+                    "You do not diagnose a physical root cause from spectral data alone. "
+                    "Follow the user's JSON instructions exactly."
+                )
+            }]
+        },
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "temperature": 0.2,
+            "maxOutputTokens": 512,
+            "responseMimeType": "application/json",
+        },
+    }
+
+    try:
+        response = requests.post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{gemini_model}:generateContent",
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": gemini_api_key.strip(),
+            },
+            json=request_body,
+            timeout=gemini_timeout_seconds,
+        )
+        response.raise_for_status()
+        response_json = response.json()
+        parts = response_json["candidates"][0]["content"]["parts"]
+        output_text = next(part["text"] for part in parts if isinstance(part.get("text"), str))
+        interpreted = json.loads(output_text)
+
+        root_cause = interpreted["root_cause"]
+        urgency_level = interpreted["urgency_level"]
+        action_steps = interpreted["action_steps"]
+        if not isinstance(root_cause, str) or not isinstance(urgency_level, str):
+            raise ValueError("Gemini diagnosis text fields must be strings")
+        if not isinstance(action_steps, list) or not all(isinstance(step, str) for step in action_steps):
+            raise ValueError("Gemini action_steps must be a list of strings")
+        if not 1 <= len(action_steps) <= 4:
+            raise ValueError("Gemini must return between 1 and 4 action steps")
+
+        # Keep the source tag visible when the input pixels were synthetic.
+        if source != "STAC_LIVE" and "illustrative" not in root_cause.lower():
+            root_cause = f"[Illustrative Synthetic Demo] {root_cause}"
+
+        interpreted_summary = {
+            **deterministic,
+            "root_cause": root_cause,
+            "urgency_level": urgency_level,
+            "action_steps": action_steps,
+            # Never let the language model create a machine command or financial estimate.
+            "equipment_override_command": deterministic["equipment_override_command"],
+            "projected_loss_usd": None,
+            "diagnostic_source": "GEMINI_2_5_FLASH",
+        }
+        return pins, interpreted_summary
+    except (requests.RequestException, KeyError, IndexError, StopIteration, ValueError, TypeError, json.JSONDecodeError) as exc:
+        logger.warning("Gemini interpretation unavailable; using deterministic diagnosis (%s)", type(exc).__name__)
+        return pins, deterministic

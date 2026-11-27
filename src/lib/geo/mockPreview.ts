@@ -72,6 +72,7 @@ export function buildMockPreviewResponse(
   const url = createNdviGradientDataUrl();
 
   return {
+    field_code: "MOCK_PREVIEW",
     ndvi: url
       ? {
           kind: "image",
@@ -88,12 +89,20 @@ export function buildMockPreviewResponse(
     diagnosis: {
       summary:
         "Sample preview only (not live backend analysis): Simulated canopy vigor shows mild moisture stress along the western headland and strong uniformity across the eastern block.",
+      recommendations: [
+        "Sample preview only; connect POST /api/analyze-field for live field analysis.",
+        "The tramlines shown here are generated locally for preview purposes.",
+      ],
       ndviMean: 0.68,
       stressLevel: "Sample Preview",
-      recommendations: [
-        "Connect POST /api/analyze-field to replace this preview with real multispectral NDVI rasters.",
-        "Equipment tramlines above are generated client-side as a visual placeholder.",
-      ],
+      projectedLossUsd: null,
+      equipmentOverrideCommand: "",
+      diagnosticSource: "DETERMINISTIC",
     },
+    stats: null,
+    management_zones: [],
+    scouting_pins: [],
+    source: "MOCK_PREVIEW",
+    fallback_reason: null,
   };
 }

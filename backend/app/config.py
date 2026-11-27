@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     USE_LOCAL_MOCK_DB: bool = False
     DB_TIMEOUT_SECONDS: float = 3.0
 
+    # Optional Member 4 Gemini interpreter. Keep the key in backend/.env only.
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_TIMEOUT_SECONDS: float = 5.0
+
     # Illustrative Madhya Pradesh (Bhopal Area) Demo Reference Coordinates [lng, lat]
     MP_DEMO_BHOPAL_COORDINATES: List[List[float]] = [
         [77.4080, 23.2640],

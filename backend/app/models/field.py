@@ -76,6 +76,7 @@ class AIDiagnosticSummary(BaseModel):
     urgency_level: str
     action_steps: List[str]
     equipment_override_command: str
+    diagnostic_source: str = Field(default="DETERMINISTIC", description="DETERMINISTIC or GEMINI_2_5_FLASH")
     projected_loss_usd: Optional[float] = Field(
         default=None,
         description="Nullable projected financial loss in USD (null when crop yield/price inputs are unavailable)"

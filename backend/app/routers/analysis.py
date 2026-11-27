@@ -2,6 +2,7 @@ import math
 from fastapi import APIRouter, HTTPException
 from shapely.geometry import Polygon
 from typing import Dict, Any, List
+from app.config import settings
 from app.models.field import (
     FieldAnalysisRequest,
     FieldAnalysisResponse,
@@ -27,7 +28,7 @@ from app.services.raster_service import (
     calculate_mapbox_image_bounds,
 )
 from app.services.ag_algorithms import generate_ab_tramlines
-from app.services.member4_agronomist import generate_deterministic_diagnosis
+from app.services.member4_agronomist import generate_agronomist_diagnosis
 
 router = APIRouter(tags=["Field Analysis"])
 
@@ -183,7 +184,7 @@ async def analyze_field(request: FieldAnalysisRequest):
         )
 
         # 7 & 8. Deterministic Agronomic Diagnosis & Scouting Pins (Member 4)
-        raw_pins, raw_diagnostic = generate_deterministic_diagnosis(
+        raw_pins, raw_diagnostic = generate_agronomist_diagnosis(
             ndvi=ndvi,
             ndwi=ndwi,
             valid_mask=valid_mask,
@@ -194,6 +195,9 @@ async def analyze_field(request: FieldAnalysisRequest):
             analysis_source=analysis_source,
             raster_transform=clipped_bands["transform"] if (analysis_source == "STAC_LIVE" and clipped_bands is not None) else None,
             raster_crs=clipped_bands["crs"] if (analysis_source == "STAC_LIVE" and clipped_bands is not None) else None,
+            gemini_api_key=settings.GEMINI_API_KEY,
+            gemini_model=settings.GEMINI_MODEL,
+            gemini_timeout_seconds=settings.GEMINI_TIMEOUT_SECONDS,
         )
         scouting_pins = [ScoutingPin(**p) for p in raw_pins]
         ai_diagnostic = AIDiagnosticSummary(**raw_diagnostic)
